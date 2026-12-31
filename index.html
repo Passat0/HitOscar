@@ -794,5 +794,36 @@ decorar(); mirar();
 if (syncCfg.token) estado("");
 })();
 </script>
+<style>.chip{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:2px 6px;white-space:nowrap}.abierto>.chip{display:none}</style>
+<script>
+(() => {
+document.addEventListener("visibilitychange", () => { if (!document.hidden && syncCfg.token) syncAhora(false); });
+const corta = v => new Date(v + "T00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+function chip(fila, input) {
+  if (!input || !input.value || fila.querySelector(":scope>.chip")) return;
+  const s = document.createElement("span"); s.className = "chip"; s.textContent = corta(input.value);
+  fila.insertBefore(s, fila.querySelector(":scope>.mas"));
+}
+function mejorar() {
+  document.querySelectorAll(".mover").forEach(b => b.title = b.textContent.includes("↑") ? "Subir" : "Bajar");
+  const p = datos.proyectos[datos.activo]; if (!p) return;
+  const f = document.getElementById("buscar").value.trim().toLowerCase();
+  const hitos = p.hitos.filter(h => !f || matchHito(h, f));
+  document.querySelectorAll("#panelHitos .hito").forEach((div, i) => {
+    const head = div.querySelector(":scope>.hito-head"); chip(head, head.querySelector("input.fecha"));
+    const pasos = hitos[i].pasos.filter(s => !f || matchPaso(s.texto, f));
+    div.querySelectorAll(":scope>.paso").forEach((fila, j) => {
+      chip(fila, fila.querySelector("input.paso-fecha"));
+      if (fila.querySelector(":scope>.borrar")) return;
+      const x = document.createElement("button"); x.className = "borrar"; x.textContent = "✕"; x.title = "Borrar paso"; x.style.display = "none";
+      x.onclick = e => { e.stopPropagation(); snapshot(); hitos[i].pasos.splice(hitos[i].pasos.indexOf(pasos[j]), 1); guardar(); render(); toast("Paso borrado"); };
+      fila.append(x);
+    });
+  });
+}
+new MutationObserver(mejorar).observe(document.getElementById("panelHitos"), { childList: true });
+mejorar();
+})();
+</script>
 </body>
 </html>
