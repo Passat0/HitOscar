@@ -708,5 +708,91 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) naviga
 // aviso de vencidos al abrir la app
 (function(){ let n=0; const hoy=hoyISO(); datos.proyectos.forEach(p=>p.hitos.forEach(h=>{const c=h.pasos.length>0&&h.pasos.every(s=>s.hecho); if(h.fecha&&!c&&h.fecha<hoy)n++;})); if(n) toast(`⚠ ${n} hito${n===1?"":"s"} vencido${n===1?"":"s"} — mira el panel de hoy`, 6000); })();
 </script>
+<style>
+.toolbar button,#selPlantilla,.col-proyectos>.primario{display:none!important}
+.toolbar #buscar{display:none}.buscando .toolbar #buscar{display:block;width:100%}
+.toolbar{margin:0;flex-basis:100%}body:not(.buscando) .toolbar{display:none}
+.top{margin-left:auto;display:flex;gap:4px}.top button,.mas{background:none;border:0;color:var(--txt);min-width:48px;min-height:48px;font-size:20px;cursor:pointer}
+.proyecto-item>button,.hito-head>.icono,.hito-head>.borrar,.hito-head>.mover,.paso>.icono,.paso>.mover{display:none!important}
+.hito-head:not(.abierto)>input,.paso:not(.abierto)>input{display:none}
+.hito-head:not(.abierto)>input.fecha:not(:placeholder-shown)[value]{display:inline}
+.hito-head:not(.abierto)>.flag:not(.P1,.P2,.P3,.P4){display:none}
+.mas{margin-left:auto}.paso .texto{flex:1}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:18px;border:0;background:var(--accent);color:#111;font-size:28px;z-index:20}
+.hoja{position:fixed;inset:0;background:#0008;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.hoja>div{background:var(--panel);width:100%;max-width:420px;max-height:80vh;overflow:auto;border-radius:18px 18px 0 0;padding:8px 8px calc(12px + env(safe-area-inset-bottom,0px))}
+.hoja button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--txt);min-height:48px;padding:0 16px;font-size:16px}
+.volver{display:none}main{padding-bottom:90px}
+#toast button{margin-left:12px;background:none;border:0;color:var(--accent);font-weight:700;min-height:40px}#toast.visible{pointer-events:auto}
+details.stats{margin:8px 0}details.stats summary{min-height:40px;cursor:pointer;color:var(--dim)}
+@media(max-width:720px){
+.volver{display:block;background:none;border:0;color:var(--accent);min-height:48px;font-size:16px}
+body:not(.detalle) .col-hitos,body:not(.detalle) .volver{display:none}
+body.detalle .col-proyectos,body.detalle #panelHoy,body.detalle .fab{display:none}}
+</style>
+<script>
+(() => {
+const $ = s => document.querySelector(s), B = document.body;
+const crear = (tag, cls, txt, fn) => { const e = document.createElement(tag); e.className = cls; e.textContent = txt; if (fn) e.onclick = fn; return e; };
+function hoja(items) {
+  const f = crear("div", "hoja", ""), c = crear("div", "", "");
+  f.onclick = () => f.remove();
+  items.filter(Boolean).forEach(([t, fn]) => c.append(crear("button", "", t, () => { f.remove(); fn(); })));
+  f.append(c); B.append(f);
+}
+const orig = fn => $(`.toolbar button[onclick^="${fn}"]`);
+const top_ = crear("div", "top", "");
+const bSync = crear("button", "", "☁", () => syncManual());
+top_.append(
+  crear("button", "", "🔍", () => { B.classList.toggle("buscando"); const i = $("#buscar"); if (B.classList.contains("buscando")) i.focus(); else { i.value = ""; render(); } }),
+  bSync,
+  crear("button", "", "⋮", () => hoja([["↩ Deshacer", deshacer], ["💾 Exportar JSON", () => orig("exportarJSON").click()],
+    ["📂 Cargar JSON", () => orig("importarJSON").click()], ["⬇ Exportar Markdown", () => orig("exportarMarkdown").click()],
+    ["🌓 Cambiar tema", cambiarTema], ["⚙ Horas por día", pedirHorasDia], ["☁ Sincronización (token)", configurarSync]])));
+$("header").insertBefore(top_, $(".toolbar"));
+document.addEventListener("keydown", e => { if (e.ctrlKey && e.key === "k") { B.classList.add("buscando"); $("#buscar").focus(); } });
+
+const estado = s => { bSync.textContent = "☁" + s; bSync.title = "Sincronizar"; };
+const sync0 = syncAhora, push0 = programarPush;
+programarPush = () => { if (syncCfg.token) estado("…"); push0(); };
+syncAhora = async m => { await sync0(m); if (syncCfg.token && !syncOcupado) estado(syncCfg.base === datos.updatedAt ? "✓" : "!"); };
+
+const toast0 = toast;
+toast = (m, d) => { const borrado = /borrado/i.test(m); toast0(m, borrado ? 6000 : d); if (borrado) $("#toast").append(crear("button", "", "Deshacer", deshacer)); };
+
+const abrir = () => { if (!B.classList.contains("detalle")) { B.classList.add("detalle"); history.pushState({ d: 1 }, ""); scrollTo(0, 0); } };
+addEventListener("popstate", () => B.classList.remove("detalle"));
+$("#panelHitos").before(crear("button", "volver", "← Proyectos", () => history.back()));
+$("main").insertBefore($(".volver"), $("main").firstChild);
+$("#listaProyectos").addEventListener("click", e => { if (!e.target.closest("button,input")) abrir(); });
+const conDetalle = fn => (...a) => { const n = datos.proyectos.length; fn(...a); if (datos.proyectos.length > n) abrir(); };
+B.append(crear("button", "fab", "+", () => hoja([["Proyecto vacío", () => conDetalle(nuevoProyecto)()],
+  ...datos.plantillas.map((p, i) => ["Desde plantilla: " + p.nombre, () => conDetalle(crearDesdePlantilla)(i)])])));
+
+function mas(fila, extra) {
+  if (fila.querySelector(":scope>.mas")) return;
+  fila.append(crear("button", "mas", "⋮", e => {
+    e.stopPropagation();
+    const items = [...fila.querySelectorAll(":scope>button:not(.mas)")].filter(b => !b.classList.contains("flag"))
+      .map(b => [(b.textContent + " " + (b.title || (b.className === "borrar" ? "Borrar" : ""))).trim(), () => b.click()]);
+    hoja([...(extra || []), ...items]);
+  }));
+}
+function decorar() {
+  document.querySelectorAll(".proyecto-item").forEach(f => mas(f));
+  document.querySelectorAll("#panelHitos .hito>.hito-head").forEach(f => mas(f, [
+    ["Prioridad (cambiar)", () => f.querySelector(".flag").click()], ["📅 Fecha y horas", () => f.classList.toggle("abierto")]]));
+  document.querySelectorAll(".paso").forEach(f => mas(f, [["📅 Fecha", () => f.classList.toggle("abierto")]]));
+  const p = $("#panelHitos"), r = p.querySelector(":scope>.resumen");
+  if (r) { const d = crear("details", "stats", ""); d.append(crear("summary", "", "Estadísticas"));
+    while (p.firstChild && !p.firstChild.classList?.contains("hito-head")) d.append(p.firstChild);
+    p.prepend(d); }
+}
+const obs = new MutationObserver(() => { obs.disconnect(); decorar(); mirar(); });
+const mirar = () => ["#listaProyectos", "#panelHitos"].forEach(s => obs.observe($(s), { childList: true }));
+decorar(); mirar();
+if (syncCfg.token) estado("");
+})();
+</script>
 </body>
 </html>
