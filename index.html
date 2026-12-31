@@ -159,7 +159,7 @@
     <button onclick="exportarMarkdown()" title="Exportar a Markdown (compatible con Obsidian/git)">⬇ .md</button>
     <button id="temaBtn" onclick="cambiarTema()">🌓</button>
     <button onclick="pedirHorasDia()" title="Configurar horas productivas por día (para el chequeo de plazos)">⚙</button>
-    <button id="syncBtn" onclick="syncManual()" title="Sincronizar con tu gist privado de GitHub">☁ Sync</button>
+    <button id="syncBtn" onclick="syncManual()" oncontextmenu="configurarSync();return false" title="Sincronizar con tu gist privado de GitHub">☁ Sync</button>
     <input type="file" id="ficheroJSON" accept=".json" style="display:none" onchange="importarJSON(this.files[0])">
   </div>
 </header>
@@ -668,7 +668,7 @@ async function syncAhora(manual) {
     guardarSync();
     avisoAutoEnviado = false; actualizarLabelSync();
   } catch (e) {
-    if (manual || !avisoAutoEnviado) { toast("⚠ Sync: " + e.message, 5000); avisoAutoEnviado = true; } if (manual && confirm("ERROR: " + e.message + " | Aceptar: cambiar ID o token. Cancelar: salir")) setTimeout(configurarSync, 0);
+    if (manual || !avisoAutoEnviado) { toast("⚠ Sync: " + e.message, 5000); avisoAutoEnviado = true; } if (manual) alert("ERROR SYNC: " + e.message);
   } finally { syncOcupado = false; }
 }
 
