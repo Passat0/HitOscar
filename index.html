@@ -668,7 +668,7 @@ async function syncAhora(manual) {
     guardarSync();
     avisoAutoEnviado = false; actualizarLabelSync();
   } catch (e) {
-    if (manual || !avisoAutoEnviado) { toast("⚠ Sync: " + e.message, 5000); avisoAutoEnviado = true; }
+    if (manual || !avisoAutoEnviado) { toast("⚠ Sync: " + e.message, 5000); avisoAutoEnviado = true; } if (manual && confirm("Cambiar el ID del gist o el token?")) setTimeout(configurarSync, 0);
   } finally { syncOcupado = false; }
 }
 
