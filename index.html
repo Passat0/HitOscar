@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HitOscar</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1523">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #0d1523; --panel: #16203a; --line: #2a3b5c;
+    --txt: #e8eef7; --dim: #93a4bd; --accent: #f5c518; --done: #4caf50;
+    --p1: #e57373; --p2: #ffa726; --p3: #64b5f6; --p4: #93a4bd;
+  }
+  body.claro {
+    --bg: #f4f6fa; --panel: #ffffff; --line: #d5dce8;
+    --txt: #16203a; --dim: #5b6b82; --accent: #c9a210; --done: #2e7d32;
+  }
+  * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--txt); min-height: 100vh; transition: background .3s; }
+
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 24px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header img { width: 40px; height: auto; border-radius: 8px; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: 1px; }
+  .toolbar { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+  #buscar { background: var(--panel); border: 1px solid var(--line); color: var(--txt); padding: 7px 12px; border-radius: 8px; font-size: 13px; width: 180px; }
+  #buscar:focus { outline: 1px solid var(--accent); }
+
+  button { background: var(--panel); border: 1px solid var(--line); color: var(--txt); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  button:hover { border-color: var(--accent); }
+  button.primario { background: var(--accent); color: #0d1523; border: none; font-weight: 600; }
+
+  main { display: flex; gap: 20px; padding: 18px 24px; max-width: 1100px; margin: 0 auto; }
+  .col-proyectos { width: 250px; flex-shrink: 0; }
+  .col-hitos { flex: 1; min-width: 0; }
+
+  h2.seccion { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: 1px; margin: 0 0 8px; }
+
+  /* proyectos */
+  .proyecto-item { padding: 9px 12px; margin: 6px 0; background: var(--panel); border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; border: 1px solid transparent; }
+  .proyecto-item:hover { border-color: var(--line); }
+  .proyecto-item.activo { outline: 2px solid var(--accent); }
+  .proyecto-item .nombre { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .mini-bar { width: 44px; height: 6px; background: var(--bg); border-radius: 3px; flex-shrink: 0; }
+  .mini-bar > div { height: 100%; background: var(--done); border-radius: 3px; transition: width .3s; }
+
+  /* resumen */
+  .resumen { display: flex; gap: 14px; margin-bottom: 14px; font-size: 13px; color: var(--dim); flex-wrap: wrap; }
+  .resumen b { color: var(--txt); }
+
+  /* hitos */
+  .hito { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .hito.completo { opacity: .55; }
+  .hito.arrastrado { outline: 2px dashed var(--accent); }
+  .hito-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .titulo { font-weight: 600; font-size: 15px; flex: 1; min-width: 120px; cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+  .titulo:hover { background: #202c4d; }
+  body.claro .titulo:hover { background: #eef1f6; }
+  .pct { color: var(--accent); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+  .flag { cursor: pointer; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); background: none; color: var(--dim); }
+  .flag.P1 { color: #fff; background: var(--p1); border-color: var(--p1); }
+  .flag.P2 { color: #fff; background: var(--p2); border-color: var(--p2); }
+  .flag.P3 { color: #fff; background: var(--p3); border-color: var(--p3); }
+  .flag.P4 { color: var(--dim); }
+
+  input.fecha { background: var(--bg); border: 1px solid var(--line); color: var(--txt); padding: 5px 8px; border-radius: 6px; font-size: 12px; width: 130px; }
+  .vencido { color: #fff; background: var(--p1); font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 700; }
+
+  .barra { height: 7px; background: var(--bg); border-radius: 4px; margin-bottom: 8px; overflow: hidden; }
+  .barra > div { height: 100%; background: var(--done); transition: width .3s; }
+
+  /* pasos */
+  .paso { display: flex; align-items: center; gap: 9px; padding: 5px 4px; cursor: pointer; border-radius: 6px; }
+  .paso:hover { background: #202c4d; }
+  body.claro .paso:hover { background: #eef1f6; }
+  .caja { width: 17px; height: 17px; border: 2px solid var(--dim); border-radius: 4px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  .paso.hecho .caja { background: var(--done); border-color: var(--done); color: #fff; }
+  .paso.hecho .texto { text-decoration: line-through; color: var(--dim); }
+  .texto { flex: 1; cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+
+  /* edición inline */
+  input.inline { background: var(--bg); border: 1px solid var(--accent); color: var(--txt); padding: 5px 8px; border-radius: 6px; font-size: inherit; font-family: inherit; font-weight: inherit; flex: 1; min-width: 120px; }
+
+  /* notas */
+  textarea.notas { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--txt); padding: 8px 10px; border-radius: 8px; font-size: 13px; min-height: 60px; margin-top: 6px; }
+  textarea.notas:focus { outline: 1px solid var(--accent); }
+
+  .fila-nueva { display: flex; gap: 8px; margin-top: 6px; }
+  .fila-nueva input { background: var(--bg); border: 1px solid var(--line); color: var(--txt); padding: 7px 10px; border-radius: 8px; font-size: 13px; flex: 1; }
+  .fila-nueva input:focus { outline: 1px solid var(--accent); }
+
+  .borrar, .icono { background: none; border: none; color: var(--dim); cursor: pointer; font-size: 14px; padding: 2px 6px; }
+  .borrar:hover { color: #e57373; }
+  .icono:hover { color: var(--accent); }
+
+  select.plantillas { background: var(--panel); border: 1px solid var(--line); color: var(--txt); padding: 7px 10px; border-radius: 8px; font-size: 13px; width: 100%; margin-bottom: 6px; }
+
+  .empty { color: var(--dim); text-align: center; padding: 40px 0; font-size: 15px; }
+  .sig-hito { border-color: var(--accent) !important; }
+  .paso.siguiente .texto::after { content: " ← ahora"; color: var(--accent); font-size: 12px; margin-left: 6px; }
+
+  /* fechas por paso, fijados y gráfico semanal */
+  input.paso-fecha { width: 105px; font-size: 11px; padding: 4px 6px; }
+  .proyecto-item.fijado { outline: 2px dotted var(--accent); }
+  .grafico { margin-bottom: 12px; font-size: 12px; color: var(--dim); }
+  .gfila { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .gfila .etq { width: 16px; text-align: right; font-weight: 600; }
+  .gbar { height: 9px; background: var(--done); border-radius: 3px; min-width: 3px; transition: width .4s; }
+
+  /* panel HOY */
+  .hoy-sec { max-width: 1100px; margin: 0 auto; padding: 12px 24px 0; }
+  .hoy-caja { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 13px; font-size: 13px; margin-bottom: 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .hoy-caja .proy { font-weight: 700; color: var(--accent); }
+
+  /* horas estimadas y viabilidad */
+  input.horas { width: 58px; font-size: 11px; padding: 4px 6px; background: var(--bg); border: 1px solid var(--line); color: var(--txt); border-radius: 6px; }
+  .no-cabe { color: #fff; background: var(--p2); font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 700; }
+
+  /* toast / deshacer */
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--accent); color: var(--txt); padding: 10px 16px; border-radius: 10px; font-size: 14px; display: none; z-index: 9; }
+  #toast.visible { display: block; }
+
+  .mover { display: none; }
+  @media (max-width: 720px) {
+    main { flex-direction: column; padding: 12px; }
+    .col-proyectos { width: 100%; }
+    header { padding: 10px 12px; }
+    .toolbar { width: 100%; margin-left: 0; flex-wrap: wrap; justify-content: center; }
+    #buscar { width: 100%; }
+    .hoy-sec { padding: 10px 12px 0; }
+    .paso { flex-wrap: wrap; }
+    .paso .texto { flex-basis: 60%; }
+    #toast { width: calc(100% - 24px); max-width: 480px; text-align: center; }
+  }
+  @media (pointer: coarse) {
+    .mover { display: inline-block; }
+    button, select.plantillas, .fila-nueva input, #buscar { min-height: 42px; font-size: 15px; }
+    .icono, .borrar { min-width: 38px; font-size: 16px; }
+    .proyecto-item { flex-wrap: wrap; }
+    .paso { min-height: 48px; }
+    .caja { width: 26px; height: 26px; font-size: 15px; }
+    input.fecha, input.paso-fecha, input.horas { font-size: 14px; padding: 8px; width: auto; }
+    input.horas { width: 72px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <img src="data:image/png;base64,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" alt="logo">
+  <h1>HitOscar</h1>
+  <div class="toolbar">
+    <input id="buscar" placeholder="Buscar… (Ctrl+K)" oninput="render()">
+    <button onclick="deshacer()" title="Deshacer último borrado o importación (Ctrl+Z)">↩ Deshacer</button>
+    <button onclick="exportarJSON()" title="Copia de seguridad JSON">💾 JSON</button>
+    <button onclick="importarJSON()" title="Cargar copia JSON">📂 Cargar</button>
+    <button onclick="exportarMarkdown()" title="Exportar a Markdown (compatible con Obsidian/git)">⬇ .md</button>
+    <button id="temaBtn" onclick="cambiarTema()">🌓</button>
+    <button onclick="pedirHorasDia()" title="Configurar horas productivas por día (para el chequeo de plazos)">⚙</button>
+    <button id="syncBtn" onclick="syncManual()" title="Sincronizar con tu gist privado de GitHub">☁ Sync</button>
+    <input type="file" id="ficheroJSON" accept=".json" style="display:none" onchange="importarJSON(this.files[0])">
+  </div>
+</header>
+<section id="panelHoy" class="hoy-sec"></section>
+<main>
+  <div class="col-proyectos">
+    <h2 class="seccion">Proyectos</h2>
+    <div id="listaProyectos"></div>
+    <select class="plantillas" id="selPlantilla"><option value="">— sin plantillas —</option></select>
+    <button class="primario" onclick="nuevoProyecto()" style="width:100%">+ Nuevo proyecto</button>
+  </div>
+  <div class="col-hitos" id="panelHitos">
+    <div class="empty">Selecciona o crea un proyecto</div>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script>
+const CLAVE = "hitoscar_datos", TEMA = "hitoscar_tema";
+let datos;
+try { datos = JSON.parse(localStorage.getItem(CLAVE)); } catch { datos = null; }
+if (!datos || !Array.isArray(datos.proyectos)) datos = {"proyectos":[],"plantillas":[],"activo":null};
+if (!Array.isArray(datos.plantillas)) datos.plantillas = [];
+let pilaDeshacer = [];
+
+function guardar() { datos.updatedAt = Date.now(); localStorage.setItem(CLAVE, JSON.stringify(datos)); programarPush(); }
+function guardarVista() { localStorage.setItem(CLAVE, JSON.stringify(datos)); }
+function snapshot() { pilaDeshacer.push(JSON.stringify(datos)); if (pilaDeshacer.length > 25) pilaDeshacer.shift(); }
+
+// normaliza y repara datos antiguos o corruptos sin romper la app
+function normalizar(d) {
+  if (!Array.isArray(d.plantillas)) d.plantillas = [];
+  d.proyectos = d.proyectos.filter(p => p && typeof p === "object");
+  d.proyectos.forEach(p => {
+    if (!Array.isArray(p.hitos)) p.hitos = [];
+    if (p.fijado === undefined) p.fijado = false;
+    if (typeof p.nombre !== "string") p.nombre = "(sin nombre)";
+    p.hitos.forEach(h => {
+      if (!Array.isArray(h.pasos)) h.pasos = [];
+      if (h.prioridad === undefined) h.prioridad = null;
+      if (!h.fecha) h.fecha = "";
+      if (!h.notas) h.notas = "";
+      h.pasos.forEach(s => { if (!s.hechoEn && s.hecho) s.hechoEn = Date.now(); if (s.fecha === undefined) s.fecha = ""; });
+    });
+  });
+  if (typeof d.activo !== "number" || d.activo < 0 || d.activo >= d.proyectos.length) d.activo = null;
+  return d;
+}
+normalizar(datos);
+
+function toast(msg, dur = 2500) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("visible");
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.remove("visible"), dur);
+}
+
+function escapeHtml(t) { return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// fecha de hoy en formato local YYYY-MM-DD (evita problemas de zonas horarias)
+function hoyISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+
+// refresco diferido: evita que un input se destruya mientras se escribe en él
+let renderTimer = null;
+function renderDebounce() { clearTimeout(renderTimer); renderTimer = setTimeout(render, 400); }
+
+function progreso(p) {
+  let total = 0, hechos = 0;
+  p.hitos.forEach(h => h.pasos.forEach(s => { total++; if (s.hecho) hechos++; }));
+  return total ? Math.round(100 * hechos / total) : 0;
+}
+
+function pasosSemana() {
+  const desde = Date.now() - 7*24*3600*1000; let n = 0;
+  datos.proyectos.forEach(p => p.hitos.forEach(h => h.pasos.forEach(s => { if (s.hecho && s.hechoEn >= desde) n++; })));
+  return n;
+}
+
+function hitosCompletados(p) {
+  let n = 0, total = 0;
+  p.hitos.forEach(h => { total++; if (h.pasos.length && h.pasos.every(s=>s.hecho)) n++; });
+  return `${n}/${total}`;
+}
+
+// pasos completados por día en los últimos 7 días (todos los proyectos)
+function graficoSemanal() {
+  const dias = []; let max = 0;
+  for (let d = 6; d >= 0; d--) {
+    const inicio = new Date(); inicio.setHours(0,0,0,0); inicio.setDate(inicio.getDate() - d);
+    const finMs = inicio.getTime() + 24*3600*1000;
+    let n = 0;
+    datos.proyectos.forEach(p => p.hitos.forEach(h => h.pasos.forEach(s => { if (s.hecho && s.hechoEn >= inicio.getTime() && s.hechoEn < finMs) n++; })));
+    dias.push({ etiqueta: ["Do","Lu","Ma","Mi","Ju","Vi","Sa"][inicio.getDay()], valor: n });
+    if (n > max) max = n;
+  }
+  const filas = dias.map(x => `<div class="gfila"><span class="etq">${x.etiqueta}</span><div class="gbar" style="width:${max ? Math.round(100*x.valor/max) : 2}px"></div><span>${x.valor || ""}</span></div>`).join("");
+  return `<div class="grafico"><b>Actividad (últimos 7 días)</b>${filas}</div>`;
+}
+
+function fijadosCount() {
+  return datos.proyectos.filter(p => p.fijado).length;
+}
+
+// ---------- configuración y estadísticas nuevas ----------
+let config = JSON.parse(localStorage.getItem("hitoscar_config") || '{"horasDia":14}');
+if (!config.horasDia || config.horasDia <= 0) config.horasDia = 14;
+function guardarConfig() { localStorage.setItem("hitoscar_config", JSON.stringify(config)); }
+function pedirHorasDia() { const v = prompt("¿Cuántas horas productivas al día? (impresora + trabajo)", config.horasDia); if (v && Number(v) > 0) { config.horasDia = Number(v); guardarConfig(); render(); toast(`Horas/día configuradas: ${config.horasDia}`); } }
+
+// días seguidos (desde hoy hacia atrás) con al menos un paso tachado
+function racha() {
+  const DIA = 24*3600*1000; const hoy = new Date(); hoy.setHours(0,0,0,0);
+  let n = 0;
+  for (let d = 0; d < 365; d++) {
+    const ini = hoy.getTime() - d*DIA, fin = ini + DIA;
+    let hay = false;
+    datos.proyectos.forEach(p => p.hitos.forEach(h => h.pasos.forEach(s => { if (s.hecho && s.hechoEn >= ini && s.hechoEn < fin) hay = true; })));
+    if (!hay) break; n++;
+  }
+  return n;
+}
+
+function horasPendientes(p) { let n=0; p.hitos.forEach(h => { const done = h.pasos.length > 0 && h.pasos.every(s=>s.hecho); if (!done) n += Number(h.horas)||0; }); return n; }
+function fechaLimite(p) { let f=""; p.hitos.forEach(h => { if (h.fecha > f) f = h.fecha; }); return f; }
+
+// aviso de viabilidad: ¿caben las horas pendientes en los días que quedan?
+function viabilidadHTML(p) {
+  const lim = fechaLimite(p), hp = horasPendientes(p);
+  if (!lim || !hp) return "";
+  const dias = Math.max(0, Math.round((new Date(lim+"T23:59") - new Date())/86400000));
+  const capacidad = dias * config.horasDia;
+  if (hp > capacidad && dias >= 0) return `<span>⏱ Pendiente: <b>${hp} h</b></span><span>Límite ${lim} · faltan ${dias} día${dias===1?"":"s"} → <span class="no-cabe">NO CABE en el plazo ⚠</span></span>`;
+  return `<span>⏱ Pendiente: <b>${hp} h</b></span><span>Límite ${lim} · faltan ${dias} día${dias===1?"":"s"}</span>`;
+}
+
+// panel HOY: vencidos de todos los proyectos + siguiente paso de cada uno
+function renderHoy() {
+  const hoy = hoyISO(); let filas = ""; let nVencidos = 0;
+  datos.proyectos.forEach(p => p.hitos.forEach(h => {
+    const completo = h.pasos.length > 0 && h.pasos.every(s=>s.hecho);
+    if (h.fecha && !completo && h.fecha < hoy) { nVencidos++; filas += `<div class="hoy-caja"><span class="vencido">VENCIDO</span><span class="proy">${escapeHtml(p.nombre)}</span> · ${escapeHtml(h.titulo)} 📅 ${escapeHtml(h.fecha)}</div>`; }
+  }));
+  datos.proyectos.forEach(p => {
+    let sig = null, sigH = "";
+    for (const h of p.hitos) { const s = h.pasos.find(x=>!x.hecho); if (!sig && s) { sig = s; sigH = h.titulo; } }
+    if (sig) filas += `<div class="hoy-caja"><span>▶</span><span class="proy">${escapeHtml(p.nombre)}</span> · ${escapeHtml(sigH)}: <b>${escapeHtml(sig.texto)}</b></div>`;
+  });
+  const r = racha();
+  const cabecera = datos.proyectos.length ? `<div class="resumen" style="margin-bottom:8px"><span>🔥 Racha: <b>${r} día${r===1?"":"s"}</b></span><span>Pasos esta semana: <b>${pasosSemana()}</b></span>${nVencidos ? `<span class="vencido">${nVencidos} vencido${nVencidos===1?"":"s"}</span>` : ""}</div>` : "";
+  document.getElementById("panelHoy").innerHTML = datos.proyectos.length ? `<h2 class="seccion">Hoy</h2>${cabecera}${filas}` : "";
+}
+
+// ---------- edición inline ----------
+function editarInline(el, valorActual, alGuardar) {
+  const input = document.createElement("input");
+  input.className = "inline";
+  input.value = valorActual;
+  el.replaceWith(input);
+  input.focus(); input.select();
+  const fin = (guardarCambios) => {
+    if (guardarCambios && input.value.trim()) alGuardar(input.value.trim());
+    render();
+  };
+  input.onkeydown = e => {
+    if (e.key === "Enter") fin(true);
+    if (e.key === "Escape") fin(false);
+  };
+  input.onblur = () => fin(true);
+}
+
+// ---------- drag & drop ----------
+let arrastre = null; // {tipo:'hito'|'paso', hi, si}
+function onDragStart(e, tipo, hi, si) { e.stopPropagation(); e.dataTransfer.setData("text/plain", tipo); arrastre = { tipo, hi, si }; e.target.closest(".hito").classList.add("arrastrado"); }
+function onDragEnd(e) { document.querySelectorAll(".arrastrado").forEach(x => x.classList.remove("arrastrado")); arrastre = null; }
+function mover(arr, desde, hasta) { const [x] = arr.splice(desde,1); arr.splice(hasta,0,x); guardar(); render(); }
+
+function onDropHito(e, hiDestino) {
+  e.preventDefault();
+  if (!arrastre || arrastre.tipo !== "hito" || arrastre.hi === hiDestino) return;
+  const p = datos.proyectos[datos.activo];
+  mover(p.hitos, arrastre.hi, hiDestino);
+}
+
+function onDropPaso(e, hi, siDestino) {
+  e.preventDefault();
+  if (!arrastre || arrastre.tipo !== "paso" || arrastre.hi !== hi) return;
+  const h = datos.proyectos[datos.activo].hitos[hi];
+  mover(h.pasos, arrastre.si, siDestino);
+}
+
+function botonesMover(arr, i) {
+  return [["↑", -1], ["↓", 1]].map(([t, d]) => {
+    const b = document.createElement("button"); b.className = "icono mover"; b.textContent = t;
+    b.disabled = i + d < 0 || i + d >= arr.length;
+    b.onclick = e => { e.stopPropagation(); snapshot(); mover(arr, i, i + d); };
+    return b;
+  });
+}
+
+// ---------- render ----------
+function render() {
+  const filtro = document.getElementById("buscar").value.trim().toLowerCase();
+  const lp = document.getElementById("listaProyectos");
+  lp.innerHTML = "";
+  datos.proyectos.forEach((p, i) => {
+    const div = document.createElement("div");
+    div.className = "proyecto-item" + (i === datos.activo ? " activo" : "") + (p.fijado ? " fijado" : "");
+    let editandoNombre = false;
+    const nombre = document.createElement("span");
+    nombre.className = "nombre"; nombre.textContent = p.nombre;
+    nombre.title = "Doble clic para renombrar";
+    nombre.ondblclick = e => { e.stopPropagation(); editandoNombre = true; editarInline(nombre, p.nombre, v => { snapshot(); p.nombre = v; }); };
+    const bN = document.createElement("button"); bN.className="icono"; bN.textContent="✎"; bN.title="Renombrar proyecto";
+    bN.onclick = e => { e.stopPropagation(); editandoNombre = true; editarInline(nombre, p.nombre, v => { snapshot(); p.nombre = v; }); };
+    const bar = document.createElement("span");
+    bar.className = "mini-bar"; bar.innerHTML = `<div style="width:${progreso(p)}%"></div>`;
+    const bF = document.createElement("button"); bF.className="icono"; bF.textContent = p.fijado ? "📌" : "○"; bF.title = p.fijado ? "Desfijar (ya está en el panel de foco)" : "Fijar: lo suma al resumen global y lo marca como activo múltiple";
+    bF.onclick = e => { e.stopPropagation(); snapshot(); p.fijado = !p.fijado; guardar(); render(); toast(p.fijado ? ` "${p.nombre}" fijado` : `"${p.nombre}" desfijado`); };
+    const bR = document.createElement("button"); bR.className="icono"; bR.textContent="📋"; bR.title="Guardar estructura como plantilla";
+    bR.onclick = e => { e.stopPropagation(); guardarPlantilla(i); };
+    const bX = document.createElement("button"); bX.className="borrar"; bX.textContent="✕"; bX.title="Borrar proyecto";
+    bX.onclick = e => { e.stopPropagation(); if (confirm(`¿Borrar "${p.nombre}"? Podrás deshacerlo con ↩.`)) { snapshot(); datos.proyectos.splice(i,1); datos.activo=null; guardar(); render(); toast("Proyecto borrado"); } };
+    // la selección espera 260 ms: si el doble clic abre el editor, cancela la selección
+    div.onclick = () => { setTimeout(() => { if (!editandoNombre && datos.activo !== i) { datos.activo = i; guardarVista(); render(); } }, 260); };
+    div.append(nombre, bar, bN, bF, bR, bX);
+    lp.appendChild(div);
+  });
+
+  // selector de plantillas
+  const sel = document.getElementById("selPlantilla");
+  sel.innerHTML = '<option value="">— sin plantillas —</option>';
+  datos.plantillas.forEach((pl, i) => {
+    const op = document.createElement("option"); op.value = i; op.textContent = pl.nombre; sel.appendChild(op);
+  });
+
+  renderPanel(filtro);
+  renderHoy();
+}
+
+function renderPanel(filtro) {
+  const panel = document.getElementById("panelHitos");
+  const p = datos.proyectos[datos.activo];
+  if (!p) { panel.innerHTML = '<div class="empty">Selecciona o crea un proyecto<br>o créalo desde una plantilla</div>'; return; }
+
+  // siguiente paso global del proyecto
+  let sigHito = null, sigPaso = null;
+  for (const h of p.hitos) { const s = h.pasos.find(x=>!x.hecho); if (s) { sigHito = h.titulo; sigPaso = s.texto; break; } }
+
+  panel.innerHTML = `<div class="resumen">
+    <span>Progreso: <b>${progreso(p)}%</b></span>
+    <span>Hitos hechos: <b>${hitosCompletados(p)}</b></span>
+    <span>Pasos esta semana (todos los proyectos): <b>${pasosSemana()}</b></span>
+    ${fijadosCount() ? `<span>📌 Fijados: <b>${fijadosCount()}</b></span>` : ""}
+  </div>` + `<div class="resumen">${viabilidadHTML(p)}</div>` + graficoSemanal();
+
+  const cab = document.createElement("div");
+  cab.className = "hito-head";
+  const tProy = document.createElement("span"); tProy.className="titulo"; tProy.style.fontSize="17px"; tProy.textContent=p.nombre;
+  const bOrdenar = document.createElement("button"); bOrdenar.textContent = "⇅ Prioridad"; bOrdenar.title = "Ordena los hitos por prioridad y fecha";
+  bOrdenar.onclick = () => { snapshot(); ordenarPorPrioridad(); };
+  cab.append(tProy, bOrdenar); panel.appendChild(cab);
+
+  p.hitos.forEach((h, hi) => {
+    if (filtro && !matchHito(h, filtro)) return;
+    const total = h.pasos.length, hechos = h.pasos.filter(s=>s.hecho).length;
+    const pctv = total ? Math.round(100*hechos/total) : 0;
+    const completo = total > 0 && pctv === 100;
+    const vencido = h.fecha && !completo && h.fecha < hoyISO();
+
+    const div = document.createElement("div");
+    div.className = "hito" + (completo ? " completo":"") + (!completo && sigHito===h.titulo ? " sig-hito":"");
+    div.draggable = true;
+    div.addEventListener("dragstart", e => onDragStart(e, "hito", hi));
+    div.addEventListener("dragend", onDragEnd);
+    div.addEventListener("dragover", e => { e.preventDefault(); });
+    div.addEventListener("drop", e => onDropHito(e, hi));
+
+    const head = document.createElement("div"); head.className = "hito-head";
+    const titulo = document.createElement("span"); titulo.className="titulo"; titulo.textContent = h.titulo;
+    titulo.title = "Doble clic para renombrar · arrastra para reordenar";
+    titulo.ondblclick = () => editarInline(titulo, h.titulo, v => { snapshot(); h.titulo = v; });
+    const bT = document.createElement("button"); bT.className="icono"; bT.textContent="✎"; bT.title="Renombrar hito";
+    bT.onclick = () => editarInline(titulo, h.titulo, v => { snapshot(); h.titulo = v; });
+
+    const flag = document.createElement("button"); flag.className = "flag" + (h.prioridad ? ` P${h.prioridad}`:"");
+    flag.textContent = h.prioridad ? `P${h.prioridad}` : "sin prioridad";
+    flag.title = "Clic para cycling de prioridad (estilo Todoist)";
+    flag.onclick = () => { h.prioridad = h.prioridad === null ? 1 : h.prioridad >= 4 ? null : h.prioridad + 1; guardar(); render(); };
+
+    const fecha = document.createElement("input"); fecha.type="date"; fecha.className="fecha"; fecha.value = h.fecha || "";
+    fecha.title = "Fecha objetivo del hito";
+    // guardamos en cada tecla, pero el refresco completo espera 400 ms para no romper el input
+    fecha.oninput = () => { h.fecha = fecha.value; guardar(); };
+    fecha.onchange = () => { h.fecha = fecha.value; guardar(); renderDebounce(); };
+
+    const badgeV = document.createElement("span"); if (vencido) { badgeV.className="vencido"; badgeV.textContent="vencido"; }
+    const horas = document.createElement("input"); horas.type="number"; horas.className="horas"; horas.min=0; horas.step=0.5; horas.value=h.horas||"";
+    horas.title="Horas estimadas del hito (para el chequeo de plazos)";
+    horas.onchange = () => { h.horas = Number(horas.value)||null; guardar(); renderDebounce(); };
+    const pct = document.createElement("span"); pct.className="pct"; pct.textContent = `${hechos}/${total||0}`;
+    const bNota = document.createElement("button"); bNota.className="icono"; bNota.textContent="📝"; bNota.title="Notas del hito";
+    bNota.onclick = () => toggleNotas(div, h);
+    const bX = document.createElement("button"); bX.className="borrar"; bX.textContent="✕";
+    bX.onclick = () => { if (confirm(`¿Borrar el hito "${h.titulo}"?`)) { snapshot(); p.hitos.splice(hi,1); guardar(); render(); toast("Hito borrado"); } };
+
+    head.append(titulo, bT, flag, badgeV, fecha, horas, pct, bNota, ...botonesMover(p.hitos, hi), bX);
+    div.appendChild(head);
+    const barra = document.createElement("div"); barra.className="barra"; barra.innerHTML=`<div style="width:${pctv}%"></div>`;
+    div.appendChild(barra);
+
+    let primeroPendiente = true;
+    h.pasos.forEach((s, si) => {
+      if (filtro && !matchPaso(s.texto, filtro)) return;
+      const esSig = !s.hecho && sigHito===h.titulo && sigPaso===s.texto && primeroPendiente;
+      if (!s.hecho) primeroPendiente = false;
+      const paso = document.createElement("div");
+      paso.className = "paso" + (s.hecho?" hecho":"") + (esSig?" siguiente":"");
+      paso.draggable = true;
+      paso.addEventListener("dragstart", e => onDragStart(e, "paso", hi, si));
+      paso.addEventListener("dragend", onDragEnd);
+      paso.addEventListener("dragover", e => e.preventDefault());
+      paso.addEventListener("drop", e => { if (arrastre && arrastre.tipo === "paso") { e.stopPropagation(); onDropPaso(e, hi, si); } });
+      const caja = document.createElement("span"); caja.className="caja"; caja.textContent = s.hecho?"✓":"";
+      const texto = document.createElement("span"); texto.className="texto"; texto.textContent=s.texto;
+      texto.title="Doble clic para editar";
+      texto.ondblclick = () => editarInline(texto, s.texto, v => { snapshot(); s.texto = v; });
+      const bS = document.createElement("button"); bS.className="icono"; bS.textContent="✎"; bS.title="Editar paso";
+      bS.onclick = e => { e.stopPropagation(); editarInline(texto, s.texto, v => { snapshot(); s.texto = v; }); };
+      const fPaso = document.createElement("input"); fPaso.type="date"; fPaso.className="fecha paso-fecha"; fPaso.value=s.fecha||"";
+      fPaso.title="Fecha objetivo del paso (opcional)";
+      fPaso.onchange = () => { s.fecha = fPaso.value; guardar(); renderDebounce(); };
+      const vPaso = document.createElement("span");
+      if (s.fecha && !s.hecho && s.fecha < hoyISO()) { vPaso.className="vencido"; vPaso.textContent="vencido"; }
+      paso.onclick = e => { if (e.target === texto || e.target.closest("input,button")) return; s.hecho=!s.hecho; s.hechoEn = Date.now(); guardar(); render(); };
+      paso.append(caja, texto, bS, vPaso, fPaso, ...botonesMover(h.pasos, si));
+      div.appendChild(paso);
+    });
+
+    const fila = document.createElement("div"); fila.className="fila-nueva";
+    const inp = document.createElement("input"); inp.placeholder = "Nuevo paso (Enter para añadir)";
+    inp.onkeydown = e => { if (e.key==="Enter" && inp.value.trim()) { h.pasos.push({texto:inp.value.trim(), hecho:false}); guardar(); render(); } };
+    fila.appendChild(inp); div.appendChild(fila);
+
+    panel.appendChild(div);
+  });
+
+  const nuevoHito = document.createElement("div"); nuevoHito.className="fila-nueva";
+  const nh = document.createElement("input"); nh.placeholder="Nuevo hito (Enter para añadir)";
+  nh.onkeydown = e => { if (e.key==="Enter" && nh.value.trim()) { p.hitos.push({titulo:nh.value.trim(), prioridad:null, fecha:"", notas:"", pasos:[]}); guardar(); render(); } };
+  nuevoHito.appendChild(nh); panel.appendChild(nuevoHito);
+}
+
+function matchHito(h, f) { return h.titulo.toLowerCase().includes(f) || (h.notas||"").toLowerCase().includes(f) || h.pasos.some(s=>s.texto.toLowerCase().includes(f)); }
+function matchPaso(t, f) { return t.toLowerCase().includes(f); }
+
+function toggleNotas(divHito, h) {
+  const existente = divHito.querySelector("textarea.notas");
+  if (existente) { h.notas = existente.value; guardar(); existente.remove(); toast("Nota guardada"); render(); return; }
+  const ta = document.createElement("textarea"); ta.className="notas"; ta.value=h.notas||""; ta.placeholder="Notas del hito… al cerrar se guardan";
+  ta.onblur = () => { h.notas = ta.value; guardar(); };
+  divHito.appendChild(ta); ta.focus();
+}
+
+function ordenarPorPrioridad() {
+  const p = datos.proyectos[datos.activo];
+  const peso = h => h.prioridad === null ? 9 : h.prioridad;
+  p.hitos.sort((a,b) => peso(a)-peso(b) || (a.fecha||"9999").localeCompare(b.fecha||"9999"));
+  guardar(); render(); toast("Hitos ordenados por prioridad");
+}
+
+// ---------- proyectos y plantillas ----------
+function nuevoProyecto() {
+  const nombre = prompt("Nombre del proyecto:"); if (!nombre) return;
+  datos.proyectos.push({ nombre, hitos: [] }); datos.activo = datos.proyectos.length-1; guardar(); render();
+}
+function crearDesdePlantilla(iPlanta) {
+  const pl = datos.plantillas[iPlanta]; if (!pl) return;
+  const nombre = prompt(`Nombre para el proyecto desde "${pl.nombre}":`); if (!nombre) return;
+  const nuevo = { nombre, hitos: pl.hitos.map(h => ({ titulo:h.titulo, prioridad:null, fecha:"", notas:"", pasos:h.pasos.map(t=>({texto:t, hecho:false})) })) };
+  datos.proyectos.push(nuevo); datos.activo = datos.proyectos.length-1; guardar(); render(); toast("Proyecto creado desde plantilla");
+}
+function guardarPlantilla(i) {
+  const p = datos.proyectos[i];
+  const nombre = prompt(`¿Nombre de la plantilla con la estructura de "${p.nombre}"?`); if (!nombre) return;
+  const existente = datos.plantillas.findIndex(x=>x.nombre===nombre.trim());
+  const nueva = { nombre: nombre.trim(), hitos: p.hitos.map(h => ({ titulo:h.titulo, pasos: h.pasos.map(s=>s.texto) })) };
+  if (existente >= 0) datos.plantillas[existente] = nueva; else datos.plantillas.push(nueva);
+  guardar(); render(); toast("Plantilla guardada");
+}
+
+document.getElementById("selPlantilla").addEventListener("change", e => { const v = e.target.value; e.target.value = ""; if (v !== "") crearDesdePlantilla(+v); });
+
+// ---------- deshacer ----------
+function deshacer() {
+  if (!pilaDeshacer.length) { toast("Nada que deshacer"); return; }
+  datos = JSON.parse(pilaDeshacer.pop()); guardar(); render(); toast("Deshecho ✓");
+}
+
+// ---------- respaldos ----------
+function exportarJSON() {
+  const blob = new Blob([JSON.stringify(datos, null, 2)], { type:"application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `HitOscar_${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function importarJSON(f) {
+  if (!f) { document.getElementById("ficheroJSON").click(); return; }
+  const lector = new FileReader();
+  lector.onload = () => {
+    try {
+      const nuevoDatos = JSON.parse(lector.result);
+      if (!nuevoDatos.proyectos || !Array.isArray(nuevoDatos.proyectos)) throw "formato";
+      if (confirm(`Importar "${f.name}"? Reemplazará los datos actuales (deshacer con ↩).`)) { snapshot(); datos = normalizar(nuevoDatos); guardar(); render(); toast("Importado ✓"); }
+    } catch { alert("El archivo no es una copia de HitOscar válida."); }
+  };
+  lector.readAsText(f);
+}
+
+function exportarMarkdown() {
+  let md = "# HitOscar\n\n";
+  datos.proyectos.forEach(p => {
+    md += `## ${p.nombre} (${progreso(p)}%)${p.fijado ? " 📌" : ""}\n\n`;
+    p.hitos.forEach(h => {
+      const prio = h.prioridad ? ` (P${h.prioridad})` : "";
+      const fecha = h.fecha ? ` 📅 ${h.fecha}` : "";
+      md += `### ${h.titulo}${prio}${fecha}\n\n`;
+      if (h.notas) md += `_${h.notas}_\n\n`;
+      h.pasos.forEach(s => { const fp = s.fecha ? ` 📅 ${s.fecha}` : ""; md += `- [${s.hecho?"x":" "}] ${s.texto}${fp}\n`; });
+      md += "\n";
+    });
+  });
+  const blob = new Blob([md], { type:"text/markdown" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `HitOscar_${new Date().toISOString().slice(0,10)}.md`; a.click();
+}
+
+// ---------- sincronización con tu gist privado de GitHub ----------
+const CLAVE_SYNC = "hitoscar_sync"; // vive solo en este dispositivo; nunca se exporta ni se importa con los JSON
+let syncCfg = {};
+try { syncCfg = JSON.parse(localStorage.getItem(CLAVE_SYNC)) || {}; } catch { syncCfg = {}; }
+
+function guardarSync() { localStorage.setItem(CLAVE_SYNC, JSON.stringify(syncCfg)); }
+function actualizarLabelSync() { const b = document.getElementById("syncBtn"); if (b) b.textContent = syncCfg.gistId ? "☁ Sync" : "☁ Configurar"; }
+
+let syncTimer = null, syncOcupado = false, avisoAutoEnviado = false;
+
+// tras cada cambio local: subir al gist 4 s después de la última edición
+function programarPush() { if (!syncCfg.gistId || !syncCfg.token) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncAhora(false), 4000); }
+
+function descargar(obj, nombre) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }));
+  a.download = `${nombre}_${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+
+async function syncAhora(manual) {
+  if (!syncCfg.gistId || !syncCfg.token) { if (manual) configurarSync(); return; }
+  if (syncOcupado) { if (manual) toast("Ya hay una sincronización en curso…"); else programarPush(); return; }
+  syncOcupado = true;
+  const cab = { Authorization: "token " + syncCfg.token, Accept: "application/vnd.github+json" };
+  const url = `https://api.github.com/gists/${encodeURIComponent(syncCfg.gistId)}`;
+  try {
+    const rGet = await fetch(url, { headers: cab, cache: "no-store" });
+    if (rGet.status === 404) throw new Error("el gist no existe con ese ID, o el token no tiene permiso 'gist'");
+    if (!rGet.ok) throw new Error(`GitHub respondió ${rGet.status} — revisa el token`);
+    const info = await rGet.json();
+    const archivo = (info.files || {})["hitoscar.json"] || Object.values(info.files || {})[0];
+    let remoto = null;
+    if (archivo) {
+      let texto = archivo.content;
+      if (archivo.truncated) { const r = await fetch(archivo.raw_url); if (!r.ok) throw new Error("no se pudo bajar el archivo completo"); texto = await r.text(); }
+      try { remoto = JSON.parse(texto); } catch { remoto = null; }
+      if (!remoto || !Array.isArray(remoto.proyectos)) {
+        remoto = null;
+        // texto de relleno al crear el gist, o archivo dañado: solo se sobrescribe si lo confirmas
+        if (!manual || !confirm("El gist no contiene datos de HitOscar. ¿Sobrescribirlo con los de este dispositivo?")) throw new Error("el gist no contiene datos de HitOscar — pulsa ☁ Sync para decidir");
+      }
+    }
+    let accion = "subir";
+    if (remoto) {
+      const tLocal = datos.updatedAt || 0, tRemoto = remoto.updatedAt || 0, base = syncCfg.base || 0;
+      const localVacio = !datos.proyectos.length && !datos.plantillas.length;
+      const remotoVacio = !remoto.proyectos.length && !(remoto.plantillas || []).length;
+      if (tLocal && tLocal === tRemoto) accion = "nada";
+      else if (localVacio && !base) accion = "bajar";
+      else if (remotoVacio && !base) accion = "subir";
+      else if (base && tRemoto === base) accion = "subir";
+      else if (base && tLocal === base) accion = "bajar";
+      else if (confirm("Hay cambios distintos en este dispositivo y en la nube.\n\nAceptar: usar los de la NUBE\nCancelar: conservar los de ESTE dispositivo\n\nLa versión descartada se descarga como copia.")) { descargar(datos, "HitOscar_conflicto_local"); accion = "bajar"; }
+      else { descargar(remoto, "HitOscar_conflicto_nube"); accion = "subir"; }
+    }
+    if (accion === "bajar") {
+      snapshot();
+      const activo = datos.activo;
+      remoto.activo = activo;
+      datos = normalizar(remoto); guardarVista(); render();
+      syncCfg.base = datos.updatedAt || 0;
+      toast("☁ Se bajó la versión de la nube ✓");
+    } else if (accion === "subir") {
+      if (!datos.updatedAt) { datos.updatedAt = Date.now(); guardarVista(); }
+      const enviado = datos.updatedAt;
+      const cuerpo = JSON.stringify({ description: "HitOscar — respaldo automático", files: { "hitoscar.json": { content: JSON.stringify(datos) } } });
+      const rPut = await fetch(url, { method: "PATCH", headers: Object.assign({ "Content-Type": "application/json" }, cab), body: cuerpo });
+      if (!rPut.ok) throw new Error(`GitHub rechazó la subida (${rPut.status}) — revisa el token`);
+      syncCfg.base = enviado;
+      if (manual) toast("☁ Subido a tu gist privado ✓");
+    } else { syncCfg.base = datos.updatedAt; if (manual) toast("☁ Ya estaba al día ✓"); }
+    guardarSync();
+    avisoAutoEnviado = false; actualizarLabelSync();
+  } catch (e) {
+    if (manual || !avisoAutoEnviado) { toast("⚠ Sync: " + e.message, 5000); avisoAutoEnviado = true; }
+  } finally { syncOcupado = false; }
+}
+
+function syncManual() { clearTimeout(syncTimer); syncAhora(true); }
+
+function configurarSync() {
+  const id = prompt("Pega SOLO el ID del gist: lo último de la URL, después del '/' final (ej.: https://gist.github.com/tuusuario/a1b2c3d4…  →  a1b2c3d4…). Sin https:// ni tu usuario:", syncCfg.gistId || "");
+  if (!id) return;
+  const tok = prompt("Pega tu token de GitHub con permiso 'gist' (github.com → Settings → Developer settings → Tokens classic o Fine-grained):", syncCfg.token || "");
+  if (!tok) return;
+  if (syncCfg.gistId !== id.trim()) delete syncCfg.base;
+  syncCfg.gistId = id.trim(); syncCfg.token = tok.trim(); guardarSync(); actualizarLabelSync();
+  toast("Sync configurada ✓ — probando conexión con el gist…");
+  syncAhora(true);
+}
+
+// al abrir: si hay gist configurado, sincroniza en segundo plano sin bloquear la app
+if (syncCfg.gistId && syncCfg.token) setTimeout(() => syncAhora(false), 1200);
+
+// ---------- tema ----------
+function aplicarTema() { document.body.classList.toggle("claro", localStorage.getItem(TEMA)==="claro"); }
+function cambiarTema() { localStorage.setItem(TEMA, localStorage.getItem(TEMA)==="claro" ? "oscuro":"claro"); aplicarTema(); render(); }
+
+// ---------- atajos ----------
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey && e.key === "k") { e.preventDefault(); document.getElementById("buscar").focus(); }
+  if (e.ctrlKey && e.key === "z" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") { e.preventDefault(); deshacer(); }
+});
+
+aplicarTema();
+render();
+actualizarLabelSync();
+// al volver a la app se comprueba la nube
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && syncCfg.gistId && syncCfg.token) syncAhora(false); });
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
+// aviso de vencidos al abrir la app
+(function(){ let n=0; const hoy=hoyISO(); datos.proyectos.forEach(p=>p.hitos.forEach(h=>{const c=h.pasos.length>0&&h.pasos.every(s=>s.hecho); if(h.fecha&&!c&&h.fecha<hoy)n++;})); if(n) toast(`⚠ ${n} hito${n===1?"":"s"} vencido${n===1?"":"s"} — mira el panel de hoy`, 6000); })();
+</script>
+</body>
+</html>
