@@ -674,15 +674,16 @@ async function syncAhora(manual) {
 
 function syncManual() { clearTimeout(syncTimer); syncAhora(true); }
 
-function configurarSync() {
-  const id = prompt("Pega SOLO el ID del gist: lo último de la URL, después del '/' final (ej.: https://gist.github.com/tuusuario/a1b2c3d4…  →  a1b2c3d4…). Sin https:// ni tu usuario:", syncCfg.gistId || "");
-  if (!id) return;
-  const tok = prompt("Pega tu token de GitHub con permiso 'gist' (github.com → Settings → Developer settings → Tokens classic o Fine-grained):", syncCfg.token || "");
+async function configurarSync() {
+  const tok = (prompt("Pega SOLO tu token de GitHub (ghp_...)", "") || "").trim();
   if (!tok) return;
-  if (syncCfg.gistId !== id.trim()) delete syncCfg.base;
-  syncCfg.gistId = id.trim(); syncCfg.token = tok.trim(); guardarSync(); actualizarLabelSync();
-  toast("Sync configurada ✓ — probando conexión con el gist…");
-  syncAhora(true);
+  try {
+    const r = await fetch("https://api.github.com/gists?per_page=100", { headers: { Authorization: "token " + tok }, cache: "no-store" });
+    if (!r.ok) throw new Error("GitHub respondio " + r.status);
+    const g = (await r.json()).find(x => Object.keys(x.files).some(n => n.startsWith("hitoscar.json")));
+    if (!g) throw new Error("no hay gist de HitOscar en esta cuenta");
+    syncCfg = { gistId: g.id, token: tok }; guardarSync(); actualizarLabelSync(); syncAhora(true);
+  } catch (e) { alert("ERROR SYNC: " + e.message); }
 }
 
 // al abrir: si hay gist configurado, sincroniza en segundo plano sin bloquear la app
